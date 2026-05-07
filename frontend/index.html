@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SWS AI Policy Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Livvic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f2f8ff;
+        --panel: #ffffff;
+        --line: #d8e7ff;
+        --text: #11325d;
+        --muted: #55759d;
+        --brand: #0f6fff;
+        --brand-soft: #dcebff;
+        --sidebar: #f7fbff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Livvic", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 10% 20%, #ffffff 0%, transparent 40%),
+          radial-gradient(circle at 90% 0%, #d9ebff 0%, transparent 35%),
+          linear-gradient(160deg, #eef6ff 0%, #e4f0ff 100%);
+      }
+
+      .shell {
+        width: min(1240px, 96vw);
+        min-height: calc(100vh - 32px);
+        margin: 16px auto;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        overflow: hidden;
+        background: var(--panel);
+        box-shadow: 0 22px 44px rgba(34, 89, 168, 0.15);
+        display: grid;
+        grid-template-columns: 320px 1fr;
+      }
+
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid var(--line);
+        background: linear-gradient(180deg, #ffffff, var(--sidebar));
+      }
+
+      .sidebar-header {
+        padding: 22px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .sidebar-header h2,
+      .chat-header h1 {
+        margin: 0;
+        font-size: clamp(1.2rem, 2.5vw, 1.85rem);
+      }
+
+      .sidebar-header p,
+      .chat-header p {
+        margin: 8px 0 0;
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      .sidebar-tools {
+        display: grid;
+        gap: 10px;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .toolbar-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .button {
+        appearance: none;
+        border: 0;
+        border-radius: 12px;
+        padding: 11px 14px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.primary {
+        color: white;
+        background: linear-gradient(145deg, #2a82ff, var(--brand));
+        box-shadow: 0 10px 24px rgba(15, 111, 255, 0.18);
+      }
+
+      .button.secondary {
+        color: var(--text);
+        background: #eaf3ff;
+      }
+
+      .upload-card {
+        display: grid;
+        gap: 10px;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .upload-card h3 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .upload-card input[type="file"] {
+        width: 100%;
+      }
+
+      .session-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+      }
+
+      .session-item {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: white;
+        padding: 12px;
+        cursor: pointer;
+        transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+        text-align: left;
+      }
+
+      .session-item:hover {
+        transform: translateY(-1px);
+      }
+
+      .session-item.active {
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px rgba(15, 111, 255, 0.08);
+      }
+
+      .session-title {
+        font-weight: 700;
+        margin: 0 0 6px;
+      }
+
+      .session-meta,
+      .status,
+      .helper {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+
+      .chat-panel {
+        min-width: 0;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        min-height: 0;
+      }
+
+      .chat-header {
+        padding: 22px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .chat-header .status {
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #eaf3ff;
+        white-space: nowrap;
+      }
+
+      .thread {
+        min-height: 0;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+      }
+
+      .bubble {
+        width: fit-content;
+        max-width: min(760px, 88%);
+        padding: 12px 14px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        animation: rise 180ms ease;
+      }
+
+      .bubble.user {
+        align-self: flex-end;
+        background: #e7f1ff;
+      }
+
+      .bubble.assistant {
+        align-self: flex-start;
+        background: #ffffff;
+      }
+
+      .bubble .sources {
+        margin-top: 8px;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+
+      .typing,
+      .empty-state {
+        color: var(--muted);
+      }
+
+      .empty-state {
+        max-width: 520px;
+        border: 1px dashed #bfd8ff;
+        border-radius: 18px;
+        padding: 18px;
+        background: #f9fcff;
+      }
+
+      .composer {
+        border-top: 1px solid var(--line);
+        padding: 14px;
+        background: #fbfdff;
+      }
+
+      .composer-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+
+      .composer input {
+        width: 100%;
+        font: inherit;
+        border: 1px solid #bfd8ff;
+        border-radius: 14px;
+        padding: 12px 14px;
+        outline: none;
+      }
+
+      .composer input:focus {
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px rgba(15, 111, 255, 0.15);
+      }
+
+      .composer button,
+      .upload-card button {
+        color: white;
+        background: linear-gradient(145deg, #2a82ff, var(--brand));
+      }
+
+      .composer button:disabled,
+      .upload-card button:disabled,
+      .button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .upload-status {
+        color: var(--muted);
+        font-size: 0.92rem;
+        line-height: 1.4;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 900px) {
+        .shell {
+          grid-template-columns: 1fr;
+          min-height: auto;
+        }
+
+        .sidebar {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+
+        .thread {
+          min-height: 58vh;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .chat-header,
+        .sidebar-header {
+          padding: 18px;
+        }
+
+        .thread {
+          padding: 14px;
+        }
+
+        .bubble {
+          max-width: 95%;
+        }
+
+        .composer-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>SWS AI Assistant</h2>
+          <p>Ask policy questions, upload new documents, and revisit previous chats anytime.</p>
+        </div>
+
+        <div class="sidebar-tools">
+          <div class="toolbar-row">
+            <button id="newChatBtn" type="button" class="button primary">New chat</button>
+            <button id="refreshSessionsBtn" type="button" class="button secondary">Refresh</button>
+          </div>
+          <div class="helper">Saved chats appear below. Click one to reopen it.</div>
+        </div>
+
+        <div class="upload-card">
+          <h3>Add documents</h3>
+          <input id="uploadInput" type="file" accept="application/pdf" multiple />
+          <button id="uploadBtn" type="button" class="button primary">Upload PDFs</button>
+          <div id="uploadStatus" class="upload-status">Upload a policy PDF and the bot will index it automatically.</div>
+        </div>
+
+        <div id="sessionList" class="session-list"></div>
+      </aside>
+
+      <section class="chat-panel">
+        <header class="chat-header">
+          <div>
+            <h1 id="chatTitle">SWS AI Company Assistant</h1>
+            <p id="chatSubtitle">Ask policy questions and get grounded answers with source references.</p>
+          </div>
+          <div id="chatStatus" class="status">Ready</div>
+        </header>
+
+        <section id="thread" class="thread" aria-live="polite"></section>
+
+        <form id="composer" class="composer">
+          <div class="composer-row">
+            <input
+              id="question"
+              type="text"
+              placeholder="Ask: What is the annual leave policy at SWS AI?"
+              autocomplete="off"
+              required
+            />
+            <button id="sendBtn" type="submit" class="button primary">Send</button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      const thread = document.getElementById("thread");
+      const composer = document.getElementById("composer");
+      const questionInput = document.getElementById("question");
+      const sendBtn = document.getElementById("sendBtn");
+      const sessionList = document.getElementById("sessionList");
+      const newChatBtn = document.getElementById("newChatBtn");
+      const refreshSessionsBtn = document.getElementById("refreshSessionsBtn");
+      const uploadInput = document.getElementById("uploadInput");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const uploadStatus = document.getElementById("uploadStatus");
+      const chatTitle = document.getElementById("chatTitle");
+      const chatSubtitle = document.getElementById("chatSubtitle");
+      const chatStatus = document.getElementById("chatStatus");
+
+      const STORAGE_KEY = "sws.activeSessionId";
+      let activeSessionId = localStorage.getItem(STORAGE_KEY) || "";
+
+      const setStatus = (text) => {
+        chatStatus.textContent = text;
+      };
+
+      const setUploadStatus = (text) => {
+        uploadStatus.textContent = text;
+      };
+
+      const fetchJson = async (url, options = {}) => {
+        const response = await fetch(url, options);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data?.detail || "Request failed");
+        }
+        return data;
+      };
+
+      const clearThread = () => {
+        thread.innerHTML = "";
+      };
+
+      const renderEmptyState = () => {
+        if (thread.children.length) {
+          return;
+        }
+
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.innerHTML = "<strong>Start a conversation.</strong><br />Ask a policy question or upload a PDF to make the assistant smarter.";
+        thread.appendChild(empty);
+      };
+
+      const addBubble = (text, role, sources = []) => {
+        const wrapper = document.createElement("article");
+        wrapper.className = `bubble ${role}`;
+
+        const body = document.createElement("div");
+        body.textContent = text;
+        wrapper.appendChild(body);
+
+        if (role === "assistant" && sources.length) {
+          const sourceLine = document.createElement("div");
+          sourceLine.className = "sources";
+          sourceLine.textContent = `Sources: ${sources.join(", ")}`;
+          wrapper.appendChild(sourceLine);
+        }
+
+        thread.appendChild(wrapper);
+        thread.scrollTop = thread.scrollHeight;
+      };
+
+      const addTyping = () => {
+        const status = document.createElement("div");
+        status.id = "typing";
+        status.className = "typing";
+        status.textContent = "Assistant is thinking...";
+        thread.appendChild(status);
+        thread.scrollTop = thread.scrollHeight;
+      };
+
+      const removeTyping = () => {
+        const el = document.getElementById("typing");
+        if (el) {
+          el.remove();
+        }
+      };
+
+      const renderMessages = (messages, sources = []) => {
+        clearThread();
+        if (!messages.length) {
+          renderEmptyState();
+          return;
+        }
+
+        messages.forEach((message) => {
+          addBubble(message.content, message.role === "user" ? "user" : "assistant");
+        });
+
+        if (sources.length) {
+          const assistants = thread.querySelectorAll(".bubble.assistant");
+          const lastAssistant = assistants[assistants.length - 1];
+          if (lastAssistant) {
+            const sourceLine = document.createElement("div");
+            sourceLine.className = "sources";
+            sourceLine.textContent = `Sources: ${sources.join(", ")}`;
+            lastAssistant.appendChild(sourceLine);
+          }
+        }
+      };
+
+      const renderSessions = (sessions) => {
+        sessionList.innerHTML = "";
+
+        if (!sessions.length) {
+          const placeholder = document.createElement("div");
+          placeholder.className = "session-item";
+          placeholder.textContent = "No saved conversations yet.";
+          sessionList.appendChild(placeholder);
+          return;
+        }
+
+        sessions.forEach((session) => {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = `session-item ${session.session_id === activeSessionId ? "active" : ""}`;
+          item.innerHTML = `
+            <div class="session-title">${session.title}</div>
+            <div class="session-meta">${session.message_count} messages</div>
+          `;
+          item.addEventListener("click", () => openSession(session.session_id));
+          sessionList.appendChild(item);
+        });
+      };
+
+      const loadSessions = async () => {
+        const sessions = await fetchJson("/api/sessions");
+        renderSessions(sessions);
+        return sessions;
+      };
+
+      const openSession = async (sessionId) => {
+        activeSessionId = sessionId;
+        localStorage.setItem(STORAGE_KEY, sessionId);
+        setStatus("Loading history...");
+
+        const data = await fetchJson(`/api/sessions/${sessionId}`);
+        chatTitle.textContent = data.session.title;
+        chatSubtitle.textContent = `${data.session.message_count} stored messages`;
+        renderMessages(data.messages || []);
+        renderSessions(await loadSessions());
+        setStatus("Ready");
+      };
+
+      const createNewChat = async () => {
+        const session = await fetchJson("/api/sessions", { method: "POST" });
+        await openSession(session.session_id);
+        chatSubtitle.textContent = "New conversation ready";
+      };
+
+      const ensureSession = async () => {
+        if (!activeSessionId) {
+          await createNewChat();
+          return;
+        }
+
+        try {
+          await fetchJson(`/api/sessions/${activeSessionId}`);
+        } catch {
+          await createNewChat();
+        }
+      };
+
+      const bootstrap = async () => {
+        try {
+          const sessions = await loadSessions();
+          if (activeSessionId) {
+            const found = sessions.find((session) => session.session_id === activeSessionId);
+            if (found) {
+              await openSession(activeSessionId);
+              return;
+            }
+          }
+
+          if (sessions.length) {
+            await openSession(sessions[0].session_id);
+          } else {
+            await createNewChat();
+          }
+        } catch {
+          clearThread();
+          renderEmptyState();
+          setStatus("History unavailable");
+        }
+      };
+
+      newChatBtn.addEventListener("click", createNewChat);
+      refreshSessionsBtn.addEventListener("click", async () => {
+        await loadSessions();
+      });
+
+      uploadBtn.addEventListener("click", async () => {
+        const files = Array.from(uploadInput.files || []);
+        if (!files.length) {
+          setUploadStatus("Choose at least one PDF file first.");
+          return;
+        }
+
+        try {
+          uploadBtn.disabled = true;
+          setUploadStatus("Uploading and indexing documents...");
+
+          const formData = new FormData();
+          files.forEach((file) => formData.append("files", file));
+
+          const data = await fetchJson("/api/ingest/upload", {
+            method: "POST",
+            body: formData,
+          });
+
+          setUploadStatus(`Indexed ${data.indexed_documents} documents and ${data.indexed_chunks} chunks.`);
+          await loadSessions();
+        } catch (error) {
+          setUploadStatus(`Upload failed: ${error.message}`);
+        } finally {
+          uploadBtn.disabled = false;
+        }
+      });
+
+      composer.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const question = questionInput.value.trim();
+        if (!question) {
+          return;
+        }
+
+        await ensureSession();
+
+        addBubble(question, "user");
+        questionInput.value = "";
+        sendBtn.disabled = true;
+        addTyping();
+        setStatus("Thinking...");
+
+        try {
+          const data = await fetchJson("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question, session_id: activeSessionId }),
+          });
+
+          activeSessionId = data.session_id;
+          localStorage.setItem(STORAGE_KEY, activeSessionId);
+          renderMessages(data.messages || [], data.sources || []);
+          chatSubtitle.textContent = `${data.retrieved_chunks} relevant chunks used`;
+          await loadSessions();
+        } catch (error) {
+          addBubble(`Error: ${error.message}`, "assistant");
+        } finally {
+          removeTyping();
+          sendBtn.disabled = false;
+          setStatus("Ready");
+          questionInput.focus();
+        }
+      });
+
+      bootstrap();
+    </script>
+  </body>
+</html>

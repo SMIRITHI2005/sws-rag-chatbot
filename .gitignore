@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.vscode/
+
+# Data artifacts
+data/qdrant/
+
+# OS
+.DS_Store
+Thumbs.db
